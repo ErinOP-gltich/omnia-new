@@ -41,9 +41,9 @@ const Header = () => {
   }, []);
   const navigate = useNavigate();
 
-  const logout = () => {
-    signOut();
+  const logout = async () => {
     setOpen(false);
+    await signOut();
     navigate("/");
   };
 

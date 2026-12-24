@@ -64,7 +64,7 @@ export function CommandPalette() {
         user
           ? { icon: LayoutDashboard, label: "Open dashboard", run: go("/dashboard") }
           : { icon: LogIn, label: "Sign in / create account", run: go("/login") },
-        ...(user ? [{ icon: LogOut, label: "Sign out", run: () => { signOut(); go("/")(); } }] : []),
+        ...(user ? [{ icon: LogOut, label: "Sign out", run: () => signOut().then(go("/")) }] : []),
         { icon: Moon, label: `Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`, run: () => { setTheme(resolvedTheme === "dark" ? "light" : "dark"); setOpen(false); } },
       ],
     },

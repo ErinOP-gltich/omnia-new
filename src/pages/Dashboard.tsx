@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAuth, useStoredState, type User } from "@/lib/auth";
+import { Loading, loadDashboard, useAuth, useAutosave, type User } from "@/lib/auth";
 import { checkEmailBreaches } from "@/lib/security";
 import { site } from "@/config/site";
 import { ShieldField } from "@/components/ShieldField";
@@ -266,10 +266,39 @@ const Panel = ({ title, icon: Icon, action, children, className = "", id }: { ti
   </section>
 );
 
+/** Fetches the account's saved dashboard, then shows it. Never starts from blank after a failed load: that could overwrite real data. */
 const Dashboard = () => {
-  const { user, signOut, updateUser } = useAuth();
+  const { user } = useAuth();
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const account = useRef(user!);
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    loadDashboard<Data>(account.current, () => initialData(account.current)).then(
+      (d) => live && setData(d),
+      () => live && setFailed(true),
+    );
+    return () => { live = false; };
+  }, [attempt]);
+  if (failed)
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-medium">We couldn't load your dashboard.</p>
+        <p className="text-sm text-muted-foreground">Your data is safe. Check your connection and try again.</p>
+        <button onClick={() => setAttempt((n) => n + 1)} className="btn-glow">Try again</button>
+      </div>
+    );
+  return data ? <DashboardView initial={data} /> : <Loading />;
+};
+
+const DashboardView = ({ initial }: { initial: Data }) => {
+  const { user, signOut, setPlan, deleteAccount } = useAuth();
   const navigate = useNavigate();
-  const [stored, setData] = useStoredState<Data>(`omnia:data:${user!.email}`, () => initialData(user!));
+  const [stored, setData] = useState(initial);
+  useAutosave(user!.uid, stored);
+  const [closing, setClosing] = useState<string | null>(null); // password typed to delete the account; null while that form is hidden
   const data: Data = { brokers: null, accounts: [], txns: [], ...stored }; // older saves lack newer fields
   const [, tick] = useState(0);
   const [account, setAccount] = useState("");
@@ -905,9 +934,10 @@ const Dashboard = () => {
               <Select
                 value={user!.plan}
                 onValueChange={(plan) => {
-                  updateUser({ plan });
-                  log("info", `Switched to the ${plan} plan`);
-                  toast.success(`You're now on the ${plan} plan`);
+                  setPlan(plan).then(
+                    () => { log("info", `Switched to the ${plan} plan`); toast.success(`You're now on the ${plan} plan`); },
+                    (err: Error) => toast.error(err.message),
+                  );
                 }}
               >
                 <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
@@ -917,7 +947,28 @@ const Dashboard = () => {
               </Select>
             </div>
           </div>
+          {closing !== null && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                deleteAccount(closing).then(
+                  () => { toast.success("Your account and its data are deleted."); navigate("/"); },
+                  (err: Error) => toast.error(err.message),
+                );
+              }}
+              className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4"
+            >
+              <p className="text-sm">This permanently deletes your account and everything in your dashboard. Enter your password to confirm.</p>
+              <div className="flex gap-2">
+                <Input type="password" autoComplete="current-password" required placeholder="Your password" aria-label="Your password" value={closing} onChange={(e) => setClosing(e.target.value)} />
+                <Button type="submit" variant="destructive">Delete</Button>
+              </div>
+            </form>
+          )}
           <DialogFooter className="gap-2 border-t border-border pt-4 sm:justify-between">
+            <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setClosing(closing === null ? "" : null)}>
+              {closing === null ? "Delete account" : "Keep account"}
+            </Button>
             <Button
               variant="ghost"
               className="text-destructive hover:text-destructive"
@@ -930,7 +981,7 @@ const Dashboard = () => {
             >
               Reset data
             </Button>
-            <Button variant="outline" onClick={() => { signOut(); navigate("/"); }}>Sign out</Button>
+            <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
