@@ -8,7 +8,8 @@ const sections = [
     body: [
       `${site.name} collects only the information needed to protect you: your name, email, the devices and emails you ask us to monitor, and security events on your account.`,
       "Breach and password checks run against third-party breach databases. Password checks use k-anonymity: only the first 5 characters of a hash of your password leave your device — never the password itself.",
-      "We never sell your personal data or share it with advertisers. You can delete your data at any time from your dashboard settings or by emailing us.",
+      "Your account and dashboard are stored with Google Firebase, encrypted in transit and at rest, and only you can read them through the app. Your password is handled by Firebase; we never see it.",
+      "We never sell your personal data or share it with advertisers. You can delete your account and all its data at any time from your dashboard settings, or by emailing us.",
     ],
   },
   {

@@ -26,3 +26,5 @@ dist-ssr
 .vercel
 .env*
 .claude/
+firebase-debug.log
+.firebase/

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "sonner";
 import { PLANS, useAuth } from "@/lib/auth";
@@ -46,15 +46,17 @@ const Login = () => {
   const [show, setShow] = useState(false);
   const [login, setLogin] = useState({ email: "", password: "" });
   const [signup, setSignup] = useState({ name: "", email: "", password: "", confirm: "" });
-  const { user, signIn, signUp } = useAuth();
+  const { user, ready, connect, signIn, signUp, resetPassword } = useAuth();
+  useEffect(connect, [connect]);
+  const [reset, setReset] = useState<"closed" | "open" | "sent">("closed");
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/dashboard";
   const strength = passwordStrength(signup.password);
 
-  const run = async (fn: () => Promise<void>, message: string) => {
+  const run = async (fn: () => Promise<void>, message?: string) => {
     setLoading(true);
     try {
       await fn();
-      toast.success(message);
+      if (message) toast.success(message);
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -70,7 +72,7 @@ const Login = () => {
     run(() => signUp(signup.name, signup.email, signup.password, plan), `Welcome to ${site.name}, ${signup.name.trim().split(" ")[0]}!`);
   };
 
-  if (user) return <Navigate to={from} replace />; // just signed in, or already was
+  if (ready && user) return <Navigate to={from} replace />; // just signed in, or already was
 
   const pwToggle = (
     <button
@@ -154,20 +156,7 @@ const Login = () => {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="login-password">Password</Label>
-                    <Dialog>
-                      <DialogTrigger className="text-xs font-medium text-primary hover:underline">Forgot password?</DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Reset your password</DialogTitle>
-                          <DialogDescription>
-                            Email our support team from the address on your account and we'll help you regain access.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <Button asChild className="bg-gradient-primary">
-                          <a href={`mailto:${site.contact.email}?subject=${encodeURIComponent("Password reset request")}`}>Email {site.contact.email}</a>
-                        </Button>
-                      </DialogContent>
-                    </Dialog>
+                    <button type="button" onClick={() => setReset("open")} className="text-xs font-medium text-primary hover:underline">Forgot password?</button>
                   </div>
                   <div className="relative">
                     <IconInput icon={Lock} id="login-password" type={show ? "text" : "password"} autoComplete="current-password" placeholder="Your password" required className="pr-10" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} />
@@ -220,6 +209,38 @@ const Login = () => {
           </Tabs>
           </div>
           </GlowCard>
+
+          <Dialog open={reset !== "closed"} onOpenChange={(o) => !o && setReset("closed")}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{reset === "sent" ? "Check your inbox" : "Reset your password"}</DialogTitle>
+                <DialogDescription>
+                  {reset === "sent"
+                    ? `If ${login.email.trim()} has an OMNIA account, a reset link is on its way. It can take a minute, and it sometimes lands in spam.`
+                    : "Enter your account email and we'll send you a link to choose a new password."}
+                </DialogDescription>
+              </DialogHeader>
+              {reset === "sent" ? (
+                <Button className="bg-gradient-primary" onClick={() => setReset("closed")}>Back to sign in</Button>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(async () => {
+                      await resetPassword(login.email);
+                      setReset("sent");
+                    });
+                  }}
+                  className="space-y-4"
+                >
+                  <IconInput icon={Mail} type="email" autoComplete="email" placeholder="you@example.com" aria-label="Account email" required value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
+                  <Button type="submit" className="h-11 w-full bg-gradient-primary" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Send reset link
+                  </Button>
+                </form>
+              )}
+            </DialogContent>
+          </Dialog>
 
           <p className="mt-8 text-center text-xs text-muted-foreground">
             By continuing you agree to our{" "}
