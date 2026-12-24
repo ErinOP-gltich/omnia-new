@@ -8,14 +8,25 @@ import { sha } from "@/lib/security";
 export type User = { name: string; email: string; plan: string; createdAt: string };
 type StoredUser = User & { salt: string; hash: string };
 
+export const PLANS = ["Starter", "Family", "Business"] as const;
+
 const USERS = "omnia:users";
 const SESSION = "omnia:session";
 
 const read = <T,>(key: string, fallback: T): T => {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "") as T;
+    return (JSON.parse(localStorage.getItem(key) ?? "") as T) ?? fallback;
   } catch {
     return fallback;
+  }
+};
+/** Returns false when storage is full or blocked (some private windows), instead of crashing the app. */
+const write = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
   }
 };
 const users = () => read<Record<string, StoredUser>>(USERS, {});
@@ -39,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    localStorage.setItem(SESSION, JSON.stringify(user?.email ?? null));
+    write(SESSION, user?.email ?? null);
   }, [user]);
 
   const signIn = async (email: string, password: string) => {
@@ -54,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (all[key]) throw new Error("An account with this email already exists. Sign in instead.");
     const salt = crypto.randomUUID();
     const u: StoredUser = { name: name.trim(), email: key, plan, createdAt: new Date().toISOString(), salt, hash: await sha("SHA-256", salt + password) };
-    localStorage.setItem(USERS, JSON.stringify({ ...all, [key]: u }));
+    if (!write(USERS, { ...all, [key]: u })) throw new Error("Your browser is blocking storage, so the account can't be saved. Try a normal window.");
     setUser(strip(u));
   };
 
@@ -62,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const all = users();
     const u = { ...all[user.email], ...patch };
-    localStorage.setItem(USERS, JSON.stringify({ ...all, [user.email]: u }));
+    write(USERS, { ...all, [user.email]: u });
     setUser(strip(u));
   };
 
@@ -85,7 +96,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 export function useStoredState<T>(key: string, initial: () => T) {
   const [value, setValue] = useState<T>(() => read<T | null>(key, null) ?? initial());
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
+    write(key, value);
   }, [key, value]);
   return [value, setValue] as const;
 }

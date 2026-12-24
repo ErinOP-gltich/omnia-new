@@ -6,3 +6,5 @@ assert(reply("what does it cost?").links?.[0].to === "/#pricing", "pricing");
 assert(reply("who is the founder").text.includes("Aman"), "founder");
 assert(reply("asdfgh").links?.[0].to === "/contact", "fallback");
 console.log("assistant checks OK");
+assert(reply("Hello, I got scammed on UPI yesterday by someone pretending to be from my bank, what should I do now?").text.includes("1930"), "long plea for help -> helpline");
+console.log("assistant extra checks OK");

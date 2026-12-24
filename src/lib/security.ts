@@ -43,8 +43,11 @@ export function generatePassword(length: number, opts: { upper: boolean; digits:
   if (opts.upper) chars += "ABCDEFGHJKLMNPQRSTUVWXYZ";
   if (opts.digits) chars += "23456789";
   if (opts.symbols) chars += "!@#$%^&*()-_=+[]{};:,.?";
-  const rand = crypto.getRandomValues(new Uint32Array(length));
-  return Array.from(rand, (n) => chars[n % chars.length]).join("");
+  for (;;) {
+    const pw = Array.from(crypto.getRandomValues(new Uint32Array(length)), (n) => chars[n % chars.length]).join("");
+    // a random draw can miss a ticked character type; draw again until every one is present
+    if ((!opts.upper || /[A-Z]/.test(pw)) && (!opts.digits || /\d/.test(pw)) && (!opts.symbols || /[^A-Za-z0-9]/.test(pw))) return pw;
+  }
 }
 
 // ponytail: heuristic only (no threat-intel feed). Wire Google Safe Browsing in if you need real verdicts.
@@ -57,14 +60,17 @@ export function analyzeUrl(raw: string) {
     return { safe: false, issues: ["This isn't a valid web address."] };
   }
   const host = url.hostname;
-  if (url.protocol !== "https:") issues.push("Not using HTTPS — data you send isn't encrypted.");
+  // only when the link says http:// itself; "google.com" typed on its own isn't a red flag
+  if (/^http:\/\//i.test(raw)) issues.push("Not using HTTPS — data you send isn't encrypted.");
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) issues.push("Uses a raw IP address instead of a domain name.");
   if (host.includes("xn--")) issues.push("Contains look-alike (punycode) characters.");
-  if (raw.includes("@")) issues.push("Contains '@', which can hide the real destination.");
+  // user@host tricks only; medium.com/@name is a normal address
+  if (url.username) issues.push("Contains '@', which can hide the real destination.");
   if (host.split(".").length > 4) issues.push("Has an unusually deep chain of subdomains.");
   if (/\.(zip|mov|xyz|top|click|gq|tk|ml|cf|work|rest)$/i.test(host)) issues.push("Uses a domain ending often abused for scams.");
-  if (/(login|verify|secure|account|update|wallet|bank)/i.test(host) && host.split(".").length > 2)
-    issues.push("Subdomain uses bait words like 'login' or 'verify'.");
+  // "sbi-kyc-update.xyz" is bait; accounts.google.com is not
+  if (host.split(".").some((part) => part.includes("-") && !part.startsWith("xn--") && /(login|verify|secure|account|update|wallet|bank|kyc)/i.test(part)))
+    issues.push("Address is stitched together from bait words like 'login', 'verify' or 'kyc'.");
   if (/(paypa1|amaz0n|g00gle|faceb00k|micros0ft|app1e)/i.test(host)) issues.push("Looks like a misspelled famous brand.");
   if (raw.length > 120) issues.push("Very long link — often used to hide tracking or redirects.");
   return { safe: issues.length === 0, issues };

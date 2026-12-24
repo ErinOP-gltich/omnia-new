@@ -135,9 +135,10 @@ function ScoreRing({ value: target }: { value: number }) {
   const c = 2 * Math.PI * r;
   const g = grade(value);
   return (
-    <div className="relative h-44 w-44 shrink-0 drop-shadow-[0_0_30px_hsl(var(--primary)/0.45)] sm:h-52 sm:w-52">
+    <div className="relative h-44 w-44 shrink-0 sm:h-52 sm:w-52">
+      <div className="absolute inset-[-22%] rounded-full bg-[radial-gradient(closest-side,hsl(var(--primary)/0.3)_55%,transparent)]" />
       <div className="absolute inset-[-10%] animate-[sweep_14s_linear_infinite] rounded-full border border-dashed border-primary/30" />
-      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+      <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90">
         <circle cx="60" cy="60" r="59" fill="none" strokeWidth="1.5" strokeDasharray="1 4.2" className="stroke-primary/40" />
         <circle cx="60" cy="60" r={r} fill="none" strokeWidth="10" className="stroke-muted" />
         <circle cx="60" cy="60" r={r} fill="none" strokeWidth="10" strokeLinecap="round" stroke="url(#ring)" strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} />
@@ -156,16 +157,42 @@ function ScoreRing({ value: target }: { value: number }) {
   );
 }
 
+/** Small gauge for one protection area; the arc tweens to its value and glows in its own colour. */
+function MiniRing({ label, value: target, icon: Icon, from, to }: { label: string; value: number; icon: typeof Laptop; from: string; to: string }) {
+  const value = Math.round(useTween(target, 1200));
+  const c = 2 * Math.PI * 42;
+  const id = `mr-${label.replace(/\W/g, "")}`;
+  return (
+    <div className="group flex flex-col items-center gap-3 rounded-xl border border-border/60 bg-background/40 p-4 transition-colors hover:border-primary/40">
+      <div className="relative h-24 w-24 transition-transform duration-300 group-hover:scale-105">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+          <circle cx="50" cy="50" r="42" fill="none" strokeWidth="8" className="stroke-muted" />
+          <circle cx="50" cy="50" r="42" fill="none" strokeWidth="8" strokeLinecap="round" stroke={`url(#${id})`} strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} style={{ filter: `drop-shadow(0 0 6px ${to})` }} />
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={from} /><stop offset="100%" stopColor={to} /></linearGradient>
+          </defs>
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center font-display text-2xl font-bold">{value}<span className="text-xs text-muted-foreground">%</span></span>
+      </div>
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}</span>
+    </div>
+  );
+}
+
+const TweenNum = ({ value }: { value: number }) => <>{Math.round(useTween(value))}</>;
+
 function Kpi({ label, value, suffix = "", icon: Icon, tone, i }: { label: string; value: number; suffix?: string; icon: typeof Laptop; tone: string; i: number }) {
   const v = Math.round(useTween(value));
   return (
-    <div onMouseMove={spot} className="dash-in card-surface spotlight relative overflow-hidden p-4 sm:p-5" style={{ animationDelay: `${120 + i * 80}ms` }}>
-      <div className="flex items-center justify-between">
+    <div onMouseMove={spot} className="dash-in dash-panel card-surface spotlight relative overflow-hidden p-4 transition-colors duration-300 hover:border-primary/40 sm:p-5" style={{ animationDelay: `${120 + i * 80}ms` }}>
+      {/* soft glow in the card's own colour */}
+      <span aria-hidden className={`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-current opacity-[0.09] blur-2xl ${tone}`} />
+      <div className="relative flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{label}</span>
         <Icon className={`h-4 w-4 ${tone}`} />
       </div>
-      <p className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">{v}<span className="text-lg text-muted-foreground">{suffix}</span></p>
-      <svg viewBox="0 0 120 28" className={`mt-2 h-7 w-full ${tone}`} preserveAspectRatio="none" aria-hidden>
+      <p className="relative mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">{v}<span className="text-lg text-muted-foreground">{suffix}</span></p>
+      <svg viewBox="0 0 120 28" className={`relative mt-2 h-7 w-full ${tone}`} preserveAspectRatio="none" aria-hidden>
         <path d={SPARKS[i % SPARKS.length]} fill="none" stroke="currentColor" strokeWidth="1.6" pathLength={100} className="spark-line" style={{ animationDelay: `${300 + i * 80}ms` }} />
       </svg>
     </div>
@@ -199,6 +226,8 @@ function ShieldConsole({ scanning, deviceNames }: { scanning: boolean; deviceNam
   useEffect(() => {
     const devices = deviceNames ? deviceNames.split("|") : [];
     const push = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (document.hidden || !r || r.bottom < 0 || r.top > innerHeight) return; // nobody is looking
       const k = n.current++;
       const [tag, c, msg] = scanning && devices.length
         ? (["SCAN", "text-violet-400", `Inspecting ${devices[k % devices.length]} · ${["ports", "OS patches", "running apps", "Wi-Fi encryption"][k % 4]}`] as const)
@@ -226,10 +255,10 @@ function ShieldConsole({ scanning, deviceNames }: { scanning: boolean; deviceNam
 }
 
 const Panel = ({ title, icon: Icon, action, children, className = "", id }: { title: string; icon: typeof Laptop; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) => (
-  <section id={id} onMouseMove={spot} className={`dash-in card-surface spotlight min-w-0 scroll-mt-24 p-5 transition-colors duration-300 hover:border-primary/40 sm:p-6 ${className}`}>
+  <section id={id} onMouseMove={spot} className={`dash-in dash-panel card-surface spotlight min-w-0 scroll-mt-24 p-5 transition-colors duration-300 hover:border-primary/40 sm:p-6 ${className}`}>
     <div className="relative mb-5 flex items-center justify-between gap-3">
-      <h3 className="flex items-center gap-2.5 font-mono text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary"><Icon className="h-3.5 w-3.5" /></span> {title}
+      <h3 className="flex items-center gap-2.5 font-mono text-xs font-medium uppercase tracking-[0.15em] text-foreground/75">
+        <span className="icon-chip flex h-8 w-8 items-center justify-center rounded-lg text-primary"><Icon className="h-4 w-4" /></span> {title}
       </h3>
       {action}
     </div>
@@ -295,39 +324,33 @@ const Dashboard = () => {
 
   const runScan = () => {
     if (scan !== null) return;
+    if (!data.devices.length) return toast.error("Add a device first, then run a scan.");
+    let p = 0;
     setScan(0);
     timer.current = window.setInterval(() => {
-      setScan((p) => {
-        const next = (p ?? 0) + 4;
-        if (next < 100) return next;
-        clearInterval(timer.current);
-        finishScan();
-        return null;
-      });
+      p += 4;
+      if (p < 100) return setScan(p);
+      clearInterval(timer.current);
+      setScan(null);
+      finishScan();
     }, 90);
   };
 
   const finishScan = () => {
     const now = new Date().toISOString();
     const issues = ["Operating system update available", "Weak Wi-Fi encryption (WPA)", "Default admin password detected", "Outdated browser extension"];
-    let found = 0;
-    setData((d) => {
-      const devices = d.devices.map((dev) => {
-        if (dev.status === "protected" && Math.random() < 0.2) {
-          found++;
-          return { ...dev, status: "at-risk" as const, issue: issues[Math.floor(Math.random() * issues.length)], lastScan: now };
-        }
-        return { ...dev, lastScan: now };
-      });
-      const blocked = Math.floor(Math.random() * 6);
-      return {
-        ...d,
-        devices,
-        stats: { blocked: d.stats.blocked + blocked, phishing: d.stats.phishing + (Math.random() < 0.3 ? 1 : 0), malware: d.stats.malware },
-        events: [{ id: uid(), kind: found ? "warning" : "success", text: found ? `Scan complete — ${found} issue${found > 1 ? "s" : ""} need attention` : `Scan complete — ${devices.length} device${devices.length > 1 ? "s" : ""} secure`, at: now } as Event, ...d.events].slice(0, 30),
-      };
-    });
-    setTimeout(() => (found ? toast.warning(`Scan found ${found} issue${found > 1 ? "s" : ""}`) : toast.success("Scan complete. Everything looks secure.")));
+    // roll the dice up front, keyed by device, so state updates stay pure and the toast always matches the result
+    const hit = new Map(data.devices.filter((d) => d.status === "protected" && Math.random() < 0.2).map((d) => [d.id, issues[Math.floor(Math.random() * issues.length)]]));
+    const blocked = Math.floor(Math.random() * 6), phishing = Math.random() < 0.3 ? 1 : 0;
+    const open = hit.size + data.devices.filter((d) => d.status === "at-risk").length;
+    const s = (n: number) => (n === 1 ? "" : "s");
+    patch((d) => ({
+      devices: d.devices.map((dev) => (hit.has(dev.id) ? { ...dev, status: "at-risk", issue: hit.get(dev.id), lastScan: now } : { ...dev, lastScan: now })),
+      stats: { ...d.stats, blocked: d.stats.blocked + blocked, phishing: d.stats.phishing + phishing },
+    }));
+    log(open ? "warning" : "success", open ? `Scan complete — ${open} issue${s(open)} need${open === 1 ? "s" : ""} attention` : `Scan complete — ${data.devices.length} device${s(data.devices.length)} secure`);
+    if (open) toast.warning(`Scan found ${open} issue${s(open)} to fix`);
+    else toast.success("Scan complete. Everything looks secure.");
   };
 
   const fixDevice = (dev: Device) => {
@@ -343,10 +366,12 @@ const Dashboard = () => {
 
   const addDevice = (e: React.FormEvent) => {
     e.preventDefault();
+    const name = form.name.trim();
+    if (!name) return toast.error("Give the device a name.");
     if (data.devices.length >= limit.devices) return toast.error(`Your ${user!.plan} plan covers ${limit.devices} device${limit.devices > 1 ? "s" : ""}. Upgrade in Settings.`);
-    patch((d) => ({ devices: [...d.devices, { id: uid(), name: form.name.trim(), type: form.type, status: "protected", lastScan: null }] }));
-    log("info", `Added device ${form.name.trim()}`);
-    toast.success(`${form.name.trim()} added — run a scan to check it`);
+    patch((d) => ({ devices: [...d.devices, { id: uid(), name, type: form.type, status: "protected", lastScan: null }] }));
+    log("info", `Added device ${name}`);
+    toast.success(`${name} added — run a scan to check it`);
     setDialog(null);
   };
 
@@ -376,9 +401,11 @@ const Dashboard = () => {
 
   const addMember = (e: React.FormEvent) => {
     e.preventDefault();
+    const name = form.name.trim();
+    if (!name) return toast.error("Enter their name.");
     if (data.family.length >= limit.family) return toast.error(`Your ${user!.plan} plan covers ${limit.family} member${limit.family > 1 ? "s" : ""}. Upgrade in Settings.`);
-    patch((d) => ({ family: [...d.family, { id: uid(), name: form.name.trim(), email: form.email.trim(), role: form.role }] }));
-    log("info", `Added ${form.name.trim()} to your family plan`);
+    patch((d) => ({ family: [...d.family, { id: uid(), name, email: form.email.trim(), role: form.role }] }));
+    log("info", `Added ${name} to your family plan`);
     setForm({ ...form, name: "", email: "" });
   };
 
@@ -454,13 +481,13 @@ const Dashboard = () => {
                 <span className={`h-2 w-2 rounded-full ${atRisk + breached ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`} />
                 {atRisk + breached ? `${atRisk + breached} item${atRisk + breached > 1 ? "s" : ""} need your attention` : "You're all caught up. Nice."}
               </p>
-              <div className="mt-7 flex flex-wrap gap-2">
-                <button onClick={runScan} disabled={scan !== null} className="btn-glow disabled:opacity-80">
+              <div className="mt-7 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <button onClick={runScan} disabled={scan !== null} className="btn-glow col-span-2 disabled:opacity-80">
                   <RefreshCw className={`h-4 w-4 ${scan !== null ? "animate-spin" : ""}`} />
                   {scan !== null ? `Scanning ${scan}%` : "Run full scan"}
                 </button>
-                <Link to="/tools#scam" className="btn-frame"><Bot className="h-4 w-4" /> Scam Shield</Link>
-                <button onClick={() => open("settings")} className="btn-frame"><Settings className="h-4 w-4" /> Settings</button>
+                <Link to="/tools#scam" className="btn-frame justify-center whitespace-nowrap !px-3 text-sm sm:!px-[1.4rem] sm:text-base"><Bot className="h-4 w-4" /> Scam Shield</Link>
+                <button onClick={() => open("settings")} className="btn-frame justify-center whitespace-nowrap !px-3 text-sm sm:!px-[1.4rem] sm:text-base"><Settings className="h-4 w-4" /> Settings</button>
               </div>
             </div>
             <div className="order-first lg:order-none"><ScoreRing value={s.overall} /></div>
@@ -488,31 +515,24 @@ const Dashboard = () => {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <Panel title="Protection breakdown" icon={ShieldCheck} className="lg:col-span-2">
-            <div className="flex flex-col items-center gap-8 sm:flex-row">
-              <div className="grid w-full gap-5 sm:grid-cols-2">
-                {([
-                  ["Identity", s.identity, Radar],
-                  ["Devices", s.devices, Laptop],
-                  ["Network", s.network, Globe],
-                  ["Protection settings", s.settings, Settings],
-                ] as const).map(([label, v, Icon]) => (
-                  <div key={label} className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="flex items-center gap-2 text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}</span>
-                      <span className="font-semibold">{v}%</span>
-                    </div>
-                    <Progress value={v} className="h-2" />
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([
+                ["Identity", s.identity, Radar, "#a78bfa", "#7c3aed"],
+                ["Devices", s.devices, Laptop, "#67e8f9", "#06b6d4"],
+                ["Network", s.network, Globe, "#6ee7b7", "#10b981"],
+                ["Settings", s.settings, Settings, "#f0abfc", "#d946ef"],
+              ] as const).map(([label, v, Icon, from, to]) => (
+                <MiniRing key={label} label={label} value={v} icon={Icon} from={from} to={to} />
+              ))}
             </div>
           </Panel>
 
           <Panel title="Recent activity" icon={Activity}>
-            <ul className="max-h-56 space-y-3 overflow-y-auto pr-1">
-              {data.events.slice(0, 10).map((e) => (
-                <li key={e.id} className="flex gap-3">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${e.kind === "warning" ? "bg-amber-500" : e.kind === "success" ? "bg-emerald-500" : "bg-sky-500"}`} />
+            {/* timeline: a fading rail with glowing dots, newest first */}
+            <ul data-lenis-prevent className="relative max-h-56 space-y-4 overflow-y-auto pr-1 before:absolute before:bottom-2 before:left-[4.5px] before:top-2 before:w-px before:bg-gradient-to-b before:from-primary/60 before:via-border before:to-transparent">
+              {data.events.slice(0, 10).map((e, i) => (
+                <li key={e.id} className="relative flex animate-fade-up gap-3 [animation-fill-mode:both]" style={{ animationDelay: `${200 + i * 70}ms` }}>
+                  <span className={`relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-card ${e.kind === "warning" ? "bg-amber-500 shadow-[0_0_10px_rgb(245_158_11)]" : e.kind === "success" ? "bg-emerald-500 shadow-[0_0_10px_rgb(16_185_129)]" : "bg-sky-500 shadow-[0_0_10px_rgb(14_165_233)]"}`} />
                   <div className="min-w-0">
                     <p className="text-sm">{e.text}</p>
                     <p className="text-xs text-muted-foreground">{ago(e.at)}</p>
@@ -535,8 +555,8 @@ const Dashboard = () => {
               {data.devices.map((dev) => {
                 const Icon = deviceIcons[dev.type];
                 return (
-                  <div key={dev.id} className="flex items-center gap-3 rounded-xl border border-border/70 p-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted"><Icon className="h-5 w-5 text-muted-foreground" /></div>
+                  <div key={dev.id} className="flex items-center gap-3 rounded-xl border border-border/70 bg-background/30 p-3 transition-colors hover:border-primary/40 hover:bg-primary/[0.04]">
+                    <div className="icon-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-primary"><Icon className="h-5 w-5" /></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{dev.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{dev.issue ?? `Last scan ${ago(dev.lastScan)}`}</p>
@@ -567,9 +587,9 @@ const Dashboard = () => {
           >
             <div className="space-y-3">
               {data.emails.map((e) => (
-                <div key={e.email} className="rounded-xl border border-border/70 p-3">
+                <div key={e.email} className="rounded-xl border border-border/70 bg-background/30 p-3 transition-colors hover:border-primary/40 hover:bg-primary/[0.04]">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted"><Mail className="h-5 w-5 text-muted-foreground" /></div>
+                    <div className="icon-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-primary"><Mail className="h-5 w-5" /></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{e.email}</p>
                       <p className="text-xs text-muted-foreground">
@@ -610,7 +630,18 @@ const Dashboard = () => {
             action={data.brokers?.some((b) => b.status === "found") ? <Button size="sm" className="bg-gradient-primary" onClick={removeAll}>Remove all</Button> : <Button size="sm" variant="outline" onClick={scanBrokers}>{data.brokers ? "Rescan" : "Scan"}</Button>}
           >
             {data.brokers === null ? (
-              <p className="text-sm text-muted-foreground">People-search sites sell your name, phone and address. Scan to see where you're listed, then remove yourself in one click.</p>
+              <div>
+                {/* ghosted preview of what a scan turns up */}
+                <ul aria-hidden className="grid gap-2 opacity-70 [mask-image:linear-gradient(to_bottom,#000_20%,transparent)] sm:grid-cols-2">
+                  {BROKERS.slice(0, 4).map((n) => (
+                    <li key={n} className="flex items-center justify-between rounded-lg border border-border/70 px-3 py-2 text-sm">
+                      <span className="blur-[3px]">{n}</span>
+                      <span className="font-mono text-[11px] text-muted-foreground">? ? ?</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="relative -mt-2 text-sm text-muted-foreground">People-search sites sell your name, phone and address. Scan to see where you're listed, then remove yourself in one click.</p>
+              </div>
             ) : data.brokers.length === 0 ? (
               <p className="text-sm text-emerald-500">No listings found. We'll keep watching.</p>
             ) : (
@@ -671,10 +702,17 @@ const Dashboard = () => {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <Panel title="Secure VPN" icon={Globe}>
-            <div className="flex items-center justify-between rounded-xl border border-border/70 p-4">
-              <div>
+            <div className="flex items-center gap-4 rounded-xl border border-border/70 bg-background/30 p-4">
+              {/* status orb: ripples outward while connected */}
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                {data.vpn && [0, 0.8, 1.6].map((d) => <span key={d} aria-hidden className="ripple absolute inset-0 rounded-full border border-emerald-400/60" style={{ animationDelay: `${d}s` }} />)}
+                <span className={`relative flex h-12 w-12 items-center justify-center rounded-full transition-all duration-500 ${data.vpn ? "bg-emerald-500/15 text-emerald-400 shadow-[0_0_28px_-4px_rgb(16_185_129)]" : "bg-muted text-muted-foreground"}`}>
+                  <Globe className={`h-6 w-6 ${data.vpn ? "animate-[sweep_12s_linear_infinite]" : ""}`} />
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">{data.vpn ? "Connected" : "Disconnected"}</p>
-                <p className="text-xs text-muted-foreground">{data.vpn ? "Your traffic is encrypted" : "Turn on for public Wi-Fi"}</p>
+                <p className="truncate text-xs text-muted-foreground">{data.vpn ? "Mumbai · AES-256 encrypted" : "Turn on for public Wi-Fi"}</p>
               </div>
               <Switch checked={data.vpn} onCheckedChange={toggleVpn} aria-label="Toggle VPN" />
             </div>
@@ -686,9 +724,10 @@ const Dashboard = () => {
 
           <Panel title="Threats blocked" icon={ShieldCheck} action={<Button size="sm" variant="outline" onClick={downloadReport}><Download className="mr-1 h-4 w-4" /> Report</Button>}>
             <div className="grid grid-cols-3 gap-3 text-center">
-              {([["Blocked", data.stats.blocked, "text-emerald-500"], ["Phishing", data.stats.phishing, "text-amber-500"], ["Malware", data.stats.malware, "text-red-500"]] as const).map(([l, v, c]) => (
-                <div key={l} className="rounded-xl bg-muted/60 p-3">
-                  <div className={`text-2xl font-bold ${c}`}>{v}</div>
+              {([["Blocked", data.stats.blocked, "text-emerald-400"], ["Phishing", data.stats.phishing, "text-amber-400"], ["Malware", data.stats.malware, "text-red-400"]] as const).map(([l, v, c]) => (
+                <div key={l} className={`relative overflow-hidden rounded-xl border border-border/60 bg-background/40 p-3 ${c}`}>
+                  <span aria-hidden className="absolute inset-x-3 top-0 h-px bg-current opacity-70 shadow-[0_0_8px_currentColor]" />
+                  <div className="font-display text-3xl font-bold [text-shadow:0_0_18px_currentColor]"><TweenNum value={v} /></div>
                   <div className="text-xs text-muted-foreground">{l}</div>
                 </div>
               ))}
@@ -699,10 +738,15 @@ const Dashboard = () => {
           <Panel title={`Family · ${data.family.length} of ${limit.family}`} icon={Users} action={<Button size="sm" variant="outline" onClick={() => open("family")}>Manage</Button>}>
             <div className="flex -space-x-2">
               {data.family.slice(0, 6).map((m) => (
-                <div key={m.id} title={m.name} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-card bg-gradient-primary text-sm font-semibold text-white">
+                <div key={m.id} title={m.name} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-card bg-gradient-primary text-sm font-semibold text-white shadow-glow transition-transform hover:z-10 hover:-translate-y-1">
                   {m.name[0]?.toUpperCase()}
                 </div>
               ))}
+              {limit.family > data.family.length && (
+                <button onClick={() => open("family")} aria-label="Add a family member" className="!ml-2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+                  <Plus className="h-4 w-4" />
+                </button>
+              )}
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               {limit.family > 1 ? "Add family members to protect their identity and devices too." : "Upgrade to Family to protect up to 5 people."}
@@ -725,7 +769,7 @@ const Dashboard = () => {
 
       {/* Mobile dock */}
       <nav aria-label="Dashboard" className="fixed inset-x-3 bottom-3 z-[60] lg:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-2xl border border-border/80 bg-background/85 px-2 py-1.5 shadow-card backdrop-blur-xl">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-2xl border border-border/80 bg-card/95 px-2 py-1.5 shadow-card">
           {([
             ["overview", "Overview", ShieldCheck],
             ["devices", "Devices", Laptop],

@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { BreachCheck } from "@/components/BreachCheck";
 import { Aurora, CountUp, GlowCard, ProductPreview, Reveal, RotatingWord, ThreatTicker, Tilt, spot } from "@/components/Fx";
-import { ShieldField } from "@/components/ShieldField";
+import { ShieldField, useBlockedCounter } from "@/components/ShieldField";
 import { StoryScroll } from "@/components/StoryScroll";
 import { SectionIndex, SectionRail } from "@/components/Blueprint";
 import { Eyebrow, GradientText, SectionHeading } from "@/components/Section";
@@ -99,7 +99,7 @@ const Mark = ({ v }: { v: boolean | string }) =>
 
 const Home = () => {
   const [yearly, setYearly] = useState(true);
-  const [blocked, setBlocked] = useState(0);
+  const { ref: blockedRef, onBlock } = useBlockedCounter();
   const [picked, setPicked] = useState(() => new Set(separate.map((s) => s.name)));
   const total = separate.filter((s) => picked.has(s.name)).reduce((a, s) => a + s.price, 0);
   const toggle = (n: string) => setPicked((p) => { const x = new Set(p); if (!x.delete(n)) x.add(n); return x; });
@@ -112,7 +112,7 @@ const Home = () => {
         <div className="bg-grid absolute inset-0" />
         <div className="container relative grid items-center gap-12 px-4 pb-20 pt-32 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:pb-24 lg:pt-40">
           <div className="animate-fade-up">
-            <Link to="/tools" className="inline-flex items-center gap-2 rounded-lg border border-border/80 bg-card/60 px-3 py-1.5 font-mono text-xs backdrop-blur transition-colors hover:border-primary/50">
+            <Link to="/tools" className="inline-flex items-center gap-2 rounded-lg border border-border/80 bg-card/60 px-3 py-1.5 font-mono text-xs transition-colors hover:border-primary/50">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px] shadow-emerald-400" /> 6 FREE TOOLS LIVE
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
@@ -130,7 +130,7 @@ const Home = () => {
             </div>
             <div className="mt-10 grid max-w-md grid-cols-3 gap-3">
               {[["13", "layers"], ["24/7", "watch"], ["0", "data sold"]].map(([v, l]) => (
-                <div key={l} className="rounded-xl border border-border/70 bg-card/40 px-3 py-2.5 backdrop-blur">
+                <div key={l} className="rounded-xl border border-border/70 bg-card/40 px-3 py-2.5">
                   <p className="font-display text-2xl font-bold">{v}</p>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{l}</p>
                 </div>
@@ -139,14 +139,14 @@ const Home = () => {
           </div>
 
           <div className="relative animate-scale-in">
-            <div className="relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden rounded-[2rem] border border-border/70 bg-card/30 shadow-card backdrop-blur">
-              <ShieldField onBlock={() => setBlocked((n) => n + 1)} />
-              <div className="pointer-events-none absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-3xl border border-white/10 bg-background/70 shadow-glow backdrop-blur-xl">
+            <div className="relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden rounded-[2rem] border border-border/70 bg-card/30 shadow-card">
+              <ShieldField onBlock={onBlock} />
+              <div className="pointer-events-none absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-3xl border border-white/10 bg-background/70 shadow-glow">
                 <LogoMark className="h-14 w-14" />
               </div>
               <div className="pointer-events-none absolute inset-x-4 top-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                 <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-400" /> threat simulation</span>
-                <span>blocked <span className="text-emerald-400">{blocked.toString().padStart(3, "0")}</span></span>
+                <span>blocked <span ref={blockedRef} className="text-emerald-400">000</span></span>
               </div>
               <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">move · click the shield</p>
             </div>
@@ -171,7 +171,7 @@ const Home = () => {
       {/* BREACH SCAN */}
       <div id="free-scan" className="scroll-mt-16">
         <SectionRail n="01" label="Free breach scan" right="Real data · 3 seconds" />
-      <section className="relative bg-background py-20">
+      <section className="relative bg-background py-14 sm:py-20">
         <div className="container max-w-3xl px-4 sm:px-6 lg:px-8">
           <GlowCard>
             <div className="p-6 sm:p-10">
@@ -207,7 +207,7 @@ const Home = () => {
       {/* PRODUCT PREVIEW */}
       <div id="command" className="scroll-mt-16">
         <SectionRail n="02" label="Command center" right="Dashboard preview" />
-      <section className="relative overflow-hidden bg-background py-24 lg:py-32">
+      <section className="relative overflow-hidden bg-background py-16 sm:py-24 lg:py-32">
         <div className="container px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="Your command center" title={<>Every threat. <GradientText>One glance.</GradientText></>} subtitle="Your score, live alerts and one-tap fixes for every device and family member — in a dashboard you'll actually understand." />
           <Reveal>
@@ -223,26 +223,25 @@ const Home = () => {
       <section className="border-y border-border/60 bg-card/30 py-10">
         <div className="container flex flex-col items-center gap-6 px-4 sm:px-6 lg:flex-row lg:justify-between lg:px-8">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">Protects every screen you own</p>
-          <div className="flex flex-wrap justify-center gap-x-8 gap-y-4">
+          <Reveal stagger className="flex flex-wrap justify-center gap-x-8 gap-y-4">
             {([[Monitor, "Windows"], [Laptop, "macOS"], [Smartphone, "Android"], [Tablet, "iOS & iPadOS"], [Tv, "Smart TVs"], [Router, "Routers & IoT"], [Globe, "Browsers"]] as const).map(([Icon, label]) => (
               <span key={label} className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
                 <Icon className="h-4 w-4" /> {label}
               </span>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* LINEUP */}
       <div id="features" className="scroll-mt-16">
         <SectionRail n="03" label="The lineup" right="13 modules · 4 live" />
-      <section className="bg-background py-20 lg:py-24">
+      <section className="bg-background py-14 sm:py-20 lg:py-24">
         <div className="container px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-12 grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-            <h2 className="text-5xl leading-[0.95] sm:text-6xl lg:text-7xl">
-              Every layer you need.
-              <br />
-              <span className="accent-text">Nothing you don't.</span>
+            <h2 className="overflow-hidden pb-[0.08em] text-5xl leading-[0.95] sm:text-6xl lg:text-7xl">
+              <span className="rise-line">Every layer you need.</span>
+              <span className="rise-line accent-text [transition-delay:.22s]">Nothing you don't.</span>
             </h2>
             <div>
               <p className="text-lg text-muted-foreground">Thirteen protection modules under one subscription. Four are live and free right now — the rest are rolling out module by module.</p>
@@ -253,7 +252,7 @@ const Home = () => {
             </div>
           </Reveal>
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:hidden">Swipe →</p>
-          <div className="snap-rail sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal stagger className="snap-rail sm:grid-cols-2 lg:grid-cols-4">
             {lineup.map((m, i) => {
               const c = lineupColors[i];
               const [tag, tagCls] = statusTag[m.status];
@@ -298,7 +297,7 @@ const Home = () => {
                 <Link to="/contact?topic=general" className="btn-box">Suggest a module</Link>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
       </div>
@@ -306,13 +305,13 @@ const Home = () => {
       {/* SAVINGS CALCULATOR */}
       <div id="savings" className="scroll-mt-16">
         <SectionRail n="04" label="Savings" right="Calculator" />
-      <section className="relative overflow-hidden border-y border-border/60 bg-card/30 py-24">
+      <section className="relative overflow-hidden border-y border-border/60 bg-card/30 py-16 sm:py-24">
         <div className="container grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <div>
             <Eyebrow>Savings calculator</Eyebrow>
             <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-5xl">Stop paying 7 times for <GradientText>one job</GradientText></h2>
             <p className="mt-5 text-lg text-muted-foreground">Tick what you'd buy separately. Approximate typical market prices.</p>
-            <div className="mt-8 grid gap-2 sm:grid-cols-2">
+            <Reveal stagger className="mt-8 grid gap-2 sm:grid-cols-2">
               {separate.map((s) => (
                 <button key={s.name} onClick={() => toggle(s.name)} className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-all ${picked.has(s.name) ? "border-primary/50 bg-primary/10" : "border-border/70 bg-card/40 text-muted-foreground"}`}>
                   <span className="flex items-center gap-2.5">
@@ -322,7 +321,7 @@ const Home = () => {
                   <span className="font-mono">${s.price}</span>
                 </button>
               ))}
-            </div>
+            </Reveal>
           </div>
           <GlowCard>
             <div className="p-8 text-center sm:p-12">
@@ -345,7 +344,7 @@ const Home = () => {
       {/* COMPARISON */}
       <div id="compare" className="scroll-mt-16">
         <SectionRail n="05" label="Compare" />
-      <section className="bg-background py-24">
+      <section className="bg-background py-16 sm:py-24">
         <div className="container max-w-5xl px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="Compare" title="Why settle for half the protection?" />
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:hidden">Swipe to compare →</p>
@@ -384,16 +383,16 @@ const Home = () => {
       {/* PRINCIPLES */}
       <div id="principles" className="scroll-mt-16">
         <SectionRail n="07" label="Principles" right="4 rules" />
-      <section className="bg-background py-20 lg:py-24">
+      <section className="bg-background py-14 sm:py-20 lg:py-24">
         <div className="container px-4 sm:px-6 lg:px-8">
           <Reveal className="mb-12 grid gap-6 lg:grid-cols-2 lg:items-end">
-            <h2 className="text-5xl leading-[0.95] sm:text-6xl">
-              Security, <span className="accent-text">without the creep.</span>
+            <h2 className="overflow-hidden pb-[0.08em] text-5xl leading-[0.95] sm:text-6xl">
+              <span className="rise-line">Security, <span className="accent-text">without the creep.</span></span>
             </h2>
             <p className="text-lg text-muted-foreground">The rules we build OMNIA by. If a feature breaks one of these, it doesn't ship.</p>
           </Reveal>
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:hidden">Swipe →</p>
-          <div className="snap-rail sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal stagger className="snap-rail sm:grid-cols-2 lg:grid-cols-4">
             {principles.map((p, i) => (
               <div key={p.title} onMouseMove={spot} className="spotlight group p-7 transition-colors hover:!bg-card">
                 <div className="flex items-start justify-between">
@@ -406,7 +405,7 @@ const Home = () => {
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
       </div>
@@ -414,7 +413,7 @@ const Home = () => {
       {/* PRICING */}
       <div id="pricing" className="scroll-mt-16">
         <SectionRail n="08" label="Pricing" right="Monthly · yearly" />
-      <section className="scroll-mt-24 bg-background py-24 lg:py-32">
+      <section className="scroll-mt-24 bg-background py-16 sm:py-24 lg:py-32">
         <div className="container px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="Pricing" title="Simple plans. Serious protection." subtitle="Start free. Upgrade when you're ready." />
           <div className="mb-12 flex items-center justify-center gap-3 text-sm">
@@ -424,7 +423,7 @@ const Home = () => {
             <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-500">Save 23%</span>
           </div>
           <div className="mx-auto grid max-w-6xl items-stretch gap-6 md:grid-cols-3">
-            {plans.map((p) => {
+            {plans.map((p, i) => {
               const price = p.monthly === undefined ? null : yearly && p.yearly ? p.yearly : p.monthly;
               const body = (
                 <div className="flex h-full flex-col p-8">
@@ -448,7 +447,12 @@ const Home = () => {
                   </Button>
                 </div>
               );
-              return p.popular ? <GlowCard key={p.name} className="md:-my-4">{body}</GlowCard> : <div key={p.name} className="card-surface">{body}</div>;
+              // each card reveals on its own: on phones they stack, so one trigger for all three would play off-screen
+              return (
+                <Reveal key={p.name} delay={i * 120} className={p.popular ? "md:-my-4" : ""}>
+                  {p.popular ? <GlowCard className="h-full">{body}</GlowCard> : <div className="card-surface h-full">{body}</div>}
+                </Reveal>
+              );
             })}
           </div>
         </div>
@@ -458,23 +462,25 @@ const Home = () => {
       {/* FAQ */}
       <div id="faq" className="scroll-mt-16">
         <SectionRail n="09" label="FAQ" />
-      <section className="border-t border-border/60 bg-card/30 py-24">
+      <section className="border-t border-border/60 bg-card/30 py-16 sm:py-24">
         <div className="container max-w-3xl px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="FAQ" title="Questions, answered" />
-          <Accordion type="single" collapsible className="card-surface divide-y divide-border/60 px-6">
-            {faqs.map((f) => (
-              <AccordionItem key={f.q} value={f.q} className="border-0">
-                <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
-              </AccordionItem>
-            ))}
+          <Accordion type="single" collapsible className="card-surface px-6">
+            <Reveal stagger className="divide-y divide-border/60">
+              {faqs.map((f) => (
+                <AccordionItem key={f.q} value={f.q} className="border-0">
+                  <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Reveal>
           </Accordion>
         </div>
       </section>
       </div>
 
       {/* FOUNDER */}
-      <section className="bg-background py-20">
+      <section className="bg-background py-14 sm:py-20">
         <div className="container max-w-4xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <Link to="/about#founder" onMouseMove={spot} className="card-surface spotlight group flex flex-col items-center gap-6 p-6 text-center transition-colors hover:border-primary/40 sm:flex-row sm:p-8 sm:text-left">
@@ -493,7 +499,7 @@ const Home = () => {
       </section>
 
       {/* CTA */}
-      <section className="relative overflow-hidden bg-background py-28">
+      <section className="relative overflow-hidden bg-background py-20 sm:py-28">
         <Aurora />
         <div className="container relative px-4 text-center sm:px-6 lg:px-8">
           <h2 className="mx-auto max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">
@@ -504,7 +510,7 @@ const Home = () => {
             <Button asChild size="lg" className="h-12 bg-gradient-primary px-8 text-base shadow-glow transition-transform hover:scale-[1.03]">
               <Link to="/login?mode=signup">Get protected free <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-12 bg-card/40 px-8 text-base backdrop-blur">
+            <Button asChild size="lg" variant="outline" className="h-12 bg-card/40 px-8 text-base">
               <Link to="/contact?topic=sales">Talk to sales</Link>
             </Button>
           </div>

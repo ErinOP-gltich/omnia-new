@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { GradientText, PageHero, SectionHeading } from "@/components/Section";
+import { Reveal } from "@/components/Fx";
 import { toast } from "sonner";
 import { site } from "@/config/site";
 import { Building2, Clock, Headphones, Mail, MapPin, MessageSquare, Phone, Send } from "lucide-react";
@@ -72,7 +73,7 @@ const Contact = () => {
         subtitle={`Questions about ${site.name}, help with setup, or protection for your business — reach out and we'll get back to you fast.`}
       />
 
-      <section className="bg-background py-20">
+      <section className="bg-background py-14 sm:py-20">
         <div className="container grid gap-10 px-4 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:px-8">
           <div ref={formRef} className="card-surface scroll-mt-24 p-6 sm:p-8">
             <h2 className="text-2xl font-bold tracking-tight">Send us a message</h2>
@@ -108,7 +109,7 @@ const Contact = () => {
           </div>
 
           <div className="space-y-8">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <Reveal stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
               {info.map((i) => (
                 <div key={i.title} className="flex items-start gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><i.icon className="h-5 w-5" /></div>
@@ -119,8 +120,8 @@ const Contact = () => {
                   </div>
                 </div>
               ))}
-            </div>
-            <div className="space-y-3">
+            </Reveal>
+            <Reveal stagger className="space-y-3">
               <h3 className="font-semibold">What do you need help with?</h3>
               {options.map((o) => (
                 <button key={o.topic} onClick={() => pick(o.topic)} className="card-surface flex w-full items-center gap-4 p-4 text-left transition-colors hover:border-primary/50">
@@ -131,21 +132,23 @@ const Contact = () => {
                   </div>
                 </button>
               ))}
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      <section className="bg-muted/40 py-20">
+      <section className="bg-muted/40 py-14 sm:py-20">
         <div className="container max-w-3xl px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="FAQ" title="Quick answers" />
-          <Accordion type="single" collapsible className="card-surface divide-y divide-border px-6">
-            {faqs.map((f) => (
-              <AccordionItem key={f.q} value={f.q} className="border-0">
-                <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
-              </AccordionItem>
-            ))}
+          <Accordion type="single" collapsible className="card-surface px-6">
+            <Reveal stagger className="divide-y divide-border">
+              {faqs.map((f) => (
+                <AccordionItem key={f.q} value={f.q} className="border-0">
+                  <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Reveal>
           </Accordion>
         </div>
       </section>

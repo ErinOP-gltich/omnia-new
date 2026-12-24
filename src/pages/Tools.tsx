@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { BreachCheck } from "@/components/BreachCheck";
 import { GradientText, PageHero } from "@/components/Section";
 import { PILL, STICKY_UNDER_HEADER } from "@/components/Blueprint";
-import { spot } from "@/components/Fx";
+import { Reveal, spot } from "@/components/Fx";
 import { analyzeMessage, analyzeUrl, checkPasswordPwned, generatePassword, passwordStrength } from "@/lib/security";
 import {
   AlertTriangle, Bot, CheckCircle2, ClipboardCheck, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, Mail, RefreshCw, ShieldAlert, Wand2,
@@ -27,7 +27,8 @@ const tools = [
 ];
 
 const ToolCard = ({ id, icon: Icon, title, desc, children }: { id: string; icon: typeof Mail; title: string; desc: string; children: React.ReactNode }) => (
-  <section id={id} onMouseMove={spot} className="card-surface spotlight scroll-mt-36 p-6 sm:p-8">
+  <Reveal className="h-full">
+  <section id={id} onMouseMove={spot} className="card-surface spotlight h-full scroll-mt-36 p-6 sm:p-8">
     <div className="mb-6 flex items-start gap-4">
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-primary text-white shadow-glow"><Icon className="h-6 w-6" /></div>
       <div>
@@ -37,6 +38,7 @@ const ToolCard = ({ id, icon: Icon, title, desc, children }: { id: string; icon:
     </div>
     {children}
   </section>
+  </Reveal>
 );
 
 const Verdict = ({ ok, title, children }: { ok: boolean; title: string; children?: React.ReactNode }) => (
@@ -96,7 +98,7 @@ function PasswordCheck() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Input type={show ? "text" : "password"} required placeholder="Type a password" value={pw} onChange={(e) => { setPw(e.target.value); setCount(null); }} className="h-11 pr-10" aria-label="Password to check" autoComplete="off" />
-          <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-label={show ? "Hide" : "Show"}>{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+          <button type="button" onClick={() => setShow(!show)} className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
         </div>
         <Button type="submit" disabled={loading} className="h-11 bg-gradient-primary">{loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Check</Button>
       </div>
@@ -213,13 +215,25 @@ function Checkup() {
 
 const Tools = () => {
   const { hash } = useLocation();
+  const [active, setActive] = useState(hash.slice(1));
+  const nav = useRef<HTMLElement>(null);
+  // highlight the tool on screen and slide its chip into view (the strip scrolls sideways on phones)
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: "-45% 0px -50% 0px" });
+    tools.forEach((t) => { const el = document.getElementById(t.id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    const n = nav.current, a = n?.querySelector<HTMLElement>(`[href="#${active}"]`);
+    if (n && a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
+  }, [active]);
   return (
     <div>
       <PageHero eyebrow="Free security tools" title={<>Check yourself <GradientText>before you wreck yourself</GradientText></>} subtitle="Six free tools that actually work. No sign-up needed." />
       <div className={`${STICKY_UNDER_HEADER} z-30`}>
-        <nav className={`${PILL} flex gap-1 overflow-x-auto px-2 py-1.5 lg:justify-between`}>
+        <nav ref={nav} className={`${PILL} relative flex gap-1 overflow-x-auto px-2 py-1.5 lg:justify-between`}>
           {tools.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm lg:px-2 transition-colors hover:bg-muted ${hash === `#${t.id}` ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
+            <a key={t.id} href={`#${t.id}`} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm lg:px-2 transition-colors hover:bg-muted ${active === t.id ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
               <t.icon className="h-4 w-4" /> {t.title}
             </a>
           ))}

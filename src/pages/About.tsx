@@ -33,7 +33,7 @@ const About = () => {
       />
 
       {/* FOUNDER */}
-      <section id="founder" className="relative scroll-mt-24 bg-background py-24 lg:py-32">
+      <section id="founder" className="relative scroll-mt-24 bg-background py-16 sm:py-24 lg:py-32">
         <div className="container grid items-center gap-14 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
           <Reveal>
             <Tilt max={7} className="relative mx-auto max-w-sm">
@@ -91,7 +91,7 @@ const About = () => {
       </section>
 
       {/* CERTS + SKILLS */}
-      <section className="border-y border-border/60 bg-card/30 py-24">
+      <section className="border-y border-border/60 bg-card/30 py-16 sm:py-24">
         <div className="container px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="The lab bench" title={<>Front-end craft meets <GradientText>network defense</GradientText></>} subtitle="The skills behind OMNIA — learned from documentation, Packet Tracer labs and an isolated home lab." />
           <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
@@ -149,7 +149,7 @@ R1(config)# access-list 110 deny ip 10.0.30.0 0.0.0.255 10.0.0.0 0.0.255.255
       </section>
 
       {/* SHIPPED */}
-      <section className="bg-background py-24">
+      <section className="bg-background py-16 sm:py-24">
         <div className="container px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="Shipped" title="Real products, used by real people" subtitle="Before OMNIA, Aman built and handed over software that labs, clients and startups run on today." />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -190,7 +190,7 @@ R1(config)# access-list 110 deny ip 10.0.30.0 0.0.0.255 10.0.0.0 0.0.255.255
         </div>
       </section>
 
-      <section className="bg-background py-24 lg:py-28">
+      <section className="bg-background py-16 sm:py-24 lg:py-28">
         <div className="container grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <Reveal>
             <Eyebrow>Our mission</Eyebrow>
@@ -219,7 +219,7 @@ R1(config)# access-list 110 deny ip 10.0.30.0 0.0.0.255 10.0.0.0 0.0.255.255
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-gradient-primary py-24">
+      <section className="relative overflow-hidden bg-gradient-primary py-16 sm:py-24">
         <div className="bg-grid absolute inset-0 opacity-40" />
         <div className="container relative px-4 text-center sm:px-6 lg:px-8">
           <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">Ready to join the mission?</h2>

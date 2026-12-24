@@ -8,3 +8,7 @@ assert(passwordStrength("password123").score === 0, "common pw weak");
 assert(passwordStrength("Tr0ub4dor&3xyz!").score === 5, "strong pw");
 assert(generatePassword(20, { upper: true, digits: true, symbols: true }).length === 20, "gen length");
 console.log("security checks OK");
+for (const ok of ["google.com", "https://accounts.google.com", "https://medium.com/@someone/post", "https://netbanking.hdfcbank.com"]) assert(analyzeUrl(ok).safe, ok + " should be safe");
+for (const bad of ["http://sbi-kyc-update.xyz", "https://google.com@evil.com", "https://secure-login.example.com", "http://example.com"]) assert(!analyzeUrl(bad).safe, bad + " should be flagged");
+for (let i = 0; i < 500; i++) assert(/(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])/.test(generatePassword(8, { upper: true, digits: true, symbols: true })), "every ticked type present");
+console.log("security extra checks OK");
