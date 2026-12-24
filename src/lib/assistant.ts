@@ -8,6 +8,13 @@ export const suggestions = ["Is this message a scam?", "I got scammed, what now?
 // ponytail: rule-based answers. Swap reply() for a call to an LLM endpoint when there's a backend.
 export function reply(input: string): Msg {
   const q = input.toLowerCase();
+  // someone asking for help comes first, however long the message is
+  if (/\b(i|we|my \w+)( have| '?ve)?( just)? (got|been|was|were) (scammed|cheated|defrauded)|\b(i|we) lost money|fraud happened|money (was )?(stolen|taken)/.test(q))
+    return {
+      from: "bot",
+      text: "Act fast — the first hour matters:\n\n1. Call the National Cyber Crime Helpline 1930 (India).\n2. File a complaint at cybercrime.gov.in.\n3. Call your bank to block the card / UPI and dispute the transaction.\n4. Change passwords for email and banking, and turn on 2FA.\n5. Keep screenshots of messages, numbers and transaction IDs.",
+      links: [{ label: "Check other accounts for leaks", to: "/tools#breach" }],
+    };
   const looksLikeMessage = input.length > 70 || /https?:\/\/|www\.|\.(xyz|top|click|in|com)\b/i.test(input);
   if (looksLikeMessage) {
     const r = analyzeMessage(input);
@@ -19,12 +26,6 @@ export function reply(input: string): Msg {
   }
   if (/is (this|it) .*scam|check (a|this|my) (message|sms|text|email)/.test(q))
     return { from: "bot", text: "Paste the full message (SMS, email or WhatsApp) right here and I'll check it for scam patterns." };
-  if (/(got|been|was) (scammed|cheated|defrauded)|lost money|fraud happened|money (was )?(stolen|taken)/.test(q))
-    return {
-      from: "bot",
-      text: "Act fast — the first hour matters:\n\n1. Call the National Cyber Crime Helpline 1930 (India).\n2. File a complaint at cybercrime.gov.in.\n3. Call your bank to block the card / UPI and dispute the transaction.\n4. Change passwords for email and banking, and turn on 2FA.\n5. Keep screenshots of messages, numbers and transaction IDs.",
-      links: [{ label: "Check other accounts for leaks", to: "/tools#breach" }],
-    };
   if (/hack|compromis|someone (logged|signed)|account (stolen|taken)/.test(q))
     return { from: "bot", text: "1. Reset the password from a device you trust.\n2. Sign out of all sessions in the account's security settings.\n3. Turn on app-based 2FA.\n4. Check recovery email/phone weren't changed.\n5. Check if the same password was used anywhere else — change those too.", links: [{ label: "Check a password", to: "/tools#password" }] };
   if (/password|passcode/.test(q))

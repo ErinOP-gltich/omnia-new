@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LogoMark } from "@/components/Logo";
-import { AlertTriangle, Globe, ShieldCheck, Trash2, Zap } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 /** onMouseMove handler that feeds the .spotlight hover glow. */
 export const spot = (e: React.MouseEvent<HTMLElement>) => {
@@ -13,56 +12,11 @@ export const spot = (e: React.MouseEvent<HTMLElement>) => {
 export const Aurora = () => (
   <>
     <div className="bg-grid absolute inset-0" />
-    <div className="aurora -left-32 top-0 h-[28rem] w-[28rem] bg-violet-600/25 dark:bg-violet-600/30" />
-    <div className="aurora right-[-10rem] top-20 h-[32rem] w-[32rem] bg-cyan-500/20 [animation-delay:-6s]" />
-    <div className="aurora bottom-[-12rem] left-1/3 h-[26rem] w-[26rem] bg-fuchsia-500/15 [animation-delay:-12s]" />
+    <div className="aurora -left-52 -top-20 h-[38rem] w-[38rem] [--c:hsl(262_83%_58%/0.27)]" />
+    <div className="aurora right-[-15rem] top-0 h-[42rem] w-[42rem] [--c:hsl(189_94%_43%/0.2)] [animation-delay:-6s]" />
+    <div className="aurora bottom-[-17rem] left-1/4 h-[36rem] w-[36rem] [--c:hsl(292_84%_61%/0.15)] [animation-delay:-12s]" />
   </>
 );
-
-const chips = [
-  { icon: AlertTriangle, text: "Breach detected", sub: "LinkedIn · 2 passwords", cls: "left-0 top-6 sm:-left-6", color: "text-amber-400" },
-  { icon: Globe, text: "VPN secured", sub: "AES-256 · Mumbai", cls: "right-0 top-1/3 sm:-right-8 [animation-delay:-2s]", color: "text-cyan-400" },
-  { icon: Trash2, text: "Data broker removed", sub: "PeopleFinder", cls: "bottom-10 left-2 sm:-left-10 [animation-delay:-4s]", color: "text-fuchsia-400" },
-  { icon: Zap, text: "Phishing blocked", sub: "fake-bank-login.xyz", cls: "-bottom-2 right-4 [animation-delay:-3s]", color: "text-emerald-400" },
-];
-
-/** Animated radar visual for the hero. */
-export function Radar() {
-  return (
-    <div className="relative mx-auto aspect-square w-full max-w-[460px]">
-      <div className="absolute inset-0 rounded-full border border-primary/20 bg-[radial-gradient(circle,hsl(var(--primary)/0.12),transparent_70%)]" />
-      {[0.75, 0.5, 0.25].map((s) => (
-        <div key={s} className="absolute rounded-full border border-primary/15" style={{ inset: `${(1 - s) * 50}%` }} />
-      ))}
-      <div className="absolute inset-x-0 top-1/2 h-px bg-primary/15" />
-      <div className="absolute inset-y-0 left-1/2 w-px bg-primary/15" />
-      <div className="absolute inset-0 animate-sweep rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,transparent_300deg,hsl(var(--primary-glow)/0.45)_360deg)]" />
-      {[
-        ["22%", "30%", "bg-amber-400"],
-        ["68%", "24%", "bg-emerald-400"],
-        ["74%", "66%", "bg-red-400"],
-        ["30%", "72%", "bg-cyan-400"],
-      ].map(([l, t, c], i) => (
-        <span key={i} className="absolute h-2.5 w-2.5" style={{ left: l, top: t }}>
-          <span className={`absolute inset-0 animate-ping-slow rounded-full ${c}`} style={{ animationDelay: `${i * 0.6}s` }} />
-          <span className={`absolute inset-0 rounded-full ${c} shadow-[0_0_12px_currentColor]`} />
-        </span>
-      ))}
-      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-3xl border border-white/10 bg-card/80 shadow-glow backdrop-blur-xl">
-        <LogoMark className="h-14 w-14" />
-      </div>
-      {chips.map((c) => (
-        <div key={c.text} className={`card-surface absolute flex animate-float items-center gap-3 px-3.5 py-2.5 ${c.cls}`}>
-          <c.icon className={`h-4 w-4 ${c.color}`} />
-          <div className="leading-tight">
-            <p className="text-xs font-semibold">{c.text}</p>
-            <p className="font-mono text-[10px] text-muted-foreground">{c.sub}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const feed = [
   ["PHISHING", "Fake delivery SMS blocked", "text-amber-400"],
@@ -77,10 +31,10 @@ const feed = [
 
 /** Infinite marquee of the kinds of threats OMNIA stops. */
 export const ThreatTicker = () => (
-  <div className="relative overflow-hidden border-y border-border/60 bg-card/40 py-3 backdrop-blur [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
-    <div className="marquee flex w-max gap-10">
+  <div className="relative overflow-hidden border-y border-border/60 bg-card/40 py-3 [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+    <div className="marquee flex w-max">
       {[...feed, ...feed].map(([tag, text, c], i) => (
-        <span key={i} className="flex shrink-0 items-center gap-2.5 font-mono text-xs">
+        <span key={i} className="flex shrink-0 items-center gap-2.5 pr-10 font-mono text-xs">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
           <span className={`font-semibold ${c}`}>{tag}</span>
           <span className="text-muted-foreground">{text}</span>
@@ -121,8 +75,8 @@ export const GlowCard = ({ children, className = "" }: { children: ReactNode; cl
   </div>
 );
 
-/** Fades/slides children in when they scroll into view. */
-export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+/** Fades/slides children in when they scroll into view. `stagger`: the box stays put and its direct children rise in one after another. */
+export function Reveal({ children, className = "", delay = 0, stagger = false }: { children: ReactNode; className?: string; delay?: number; stagger?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -133,7 +87,7 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} className={`reveal ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div ref={ref} className={`reveal ${stagger ? "stagger" : ""} ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
     </div>
   );
@@ -225,7 +179,7 @@ export function ProductPreview() {
             {[["Identity", 96], ["Devices", 88], ["Network", 100]].map(([l, v]) => (
               <div key={l} className="mt-3">
                 <div className="flex justify-between text-[11px] text-muted-foreground"><span>{l}</span><span>{v}%</span></div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-primary" style={{ width: `${v}%` }} /></div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full origin-left animate-grow rounded-full bg-gradient-primary" style={{ width: `${v}%` }} /></div>
               </div>
             ))}
           </div>

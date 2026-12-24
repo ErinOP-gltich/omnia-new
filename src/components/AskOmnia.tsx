@@ -43,7 +43,7 @@ export function AskOmnia() {
           role="dialog"
           aria-label="OMNIA assistant"
           data-lenis-prevent
-          className={`fixed inset-x-2 z-[70] flex h-[min(560px,calc(100dvh-9rem))] animate-scale-in flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-card backdrop-blur-xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px] ${lift ? "bottom-40" : "bottom-20"}`}
+          className={`fixed inset-x-2 z-[70] flex h-[min(560px,calc(100dvh-9rem))] animate-scale-in flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px] ${lift ? "bottom-40" : "bottom-20"}`}
         >
           <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
             <LogoMark className="h-8 w-8" />
@@ -110,7 +110,7 @@ export function AskOmnia() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? "Close assistant" : "Ask OMNIA AI"}
-        className={`fixed right-4 z-[70] flex items-center gap-2.5 rounded-full border border-border/80 bg-card/90 p-2 text-sm font-medium shadow-card backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-glow sm:bottom-5 sm:right-6 sm:pr-4 ${lift ? "bottom-24" : "bottom-5"}`}
+        className={`fixed right-4 z-[70] flex items-center gap-2.5 rounded-full border border-border/80 bg-card p-2 text-sm font-medium shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-glow sm:bottom-5 sm:right-6 sm:pr-4 ${lift ? "bottom-24" : "bottom-5"}`}
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-primary text-white">
           {open ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}

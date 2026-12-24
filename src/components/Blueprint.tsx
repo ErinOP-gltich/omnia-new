@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Sticky bars under the header use the same width, shape and glass as the header's scrolled pill,
  *  so the two line up instead of the bar running edge to edge. Keep in sync with Header.tsx. */
 export const STICKY_UNDER_HEADER = "sticky top-[76px] px-3";
-export const PILL = "mx-auto max-w-5xl rounded-2xl border border-border/70 bg-background/70 shadow-glass backdrop-blur-xl";
+export const PILL = "mx-auto max-w-5xl rounded-2xl border border-border/70 bg-card shadow-glass";
 
 /** Thin numbered label bar that sticks under the header while its section is on screen. */
 export const SectionRail = ({ n, label, right }: { n: string; label: string; right?: ReactNode }) => (
@@ -17,10 +17,10 @@ export const SectionRail = ({ n, label, right }: { n: string; label: string; rig
   </div>
 );
 
-/** Fixed right-edge ruler + clickable section index with scroll-spy. Desktop only. */
+/** Fixed right-edge ruler + clickable section index with scroll-spy. The index needs a wide window, or it would sit on top of the page. */
 export function SectionIndex({ items }: { items: { id: string; label: string }[] }) {
   const [active, setActive] = useState(items[0]?.id);
-  const [progress, setProgress] = useState(0);
+  const marker = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -33,7 +33,8 @@ export function SectionIndex({ items }: { items: { id: string; label: string }[]
     });
     const onScroll = () => {
       const h = document.documentElement;
-      setProgress(h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight));
+      // moved directly: re-rendering on every scroll event made scrolling heavier
+      if (marker.current) marker.current.style.transform = `translateY(${(h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * innerHeight}px)`;
     };
     onScroll();
     addEventListener("scroll", onScroll, { passive: true });
@@ -56,10 +57,10 @@ export function SectionIndex({ items }: { items: { id: string; label: string }[]
       <div aria-hidden className="pointer-events-none fixed inset-y-0 right-0 z-30 hidden w-3 xl:block">
         <div className="absolute inset-0 [background:repeating-linear-gradient(180deg,hsl(var(--muted-foreground)/0.35)_0_1px,transparent_1px_12px)] [mask:linear-gradient(90deg,transparent_40%,#000)]" />
         <div className="absolute inset-0 [background:repeating-linear-gradient(180deg,hsl(var(--muted-foreground)/0.6)_0_1px,transparent_1px_60px)]" />
-        <div className="absolute right-0 h-px w-5 bg-primary shadow-[0_0_8px_hsl(var(--primary))] transition-[top] duration-150" style={{ top: `${progress * 100}%` }} />
+        <div ref={marker} className="absolute right-0 top-0 h-px w-5 bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
       </div>
       {/* index */}
-      <nav aria-label="Page sections" className="fixed right-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-1 xl:flex">
+      <nav aria-label="Page sections" className="fixed right-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-1 min-[1720px]:flex">
         {items.map((it, i) => (
           <button
             key={it.id}

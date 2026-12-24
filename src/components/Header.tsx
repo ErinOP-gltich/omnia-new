@@ -52,17 +52,17 @@ const Header = () => {
 
   return (
     <header className="sticky top-0 z-50 w-full px-3 pt-3">
-      {/* frosted backdrop that fades out at the bottom: hides content scrolling behind the pill without a hard seam */}
+      {/* backdrop that fades out at the bottom: hides content scrolling behind the pill without a hard seam */}
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 top-0 -bottom-5 -z-10 bg-background/75 backdrop-blur-xl transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,#000_65%,transparent)] ${
+        className={`pointer-events-none absolute inset-x-0 top-0 -bottom-5 -z-10 bg-gradient-to-b from-background from-60% to-transparent transition-opacity duration-500 ${
           scrolled || open ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
         className={`mx-auto flex h-14 items-center justify-between gap-4 rounded-2xl border px-3 transition-all duration-500 sm:px-4 ${
           scrolled || open
-            ? "max-w-5xl border-border/70 bg-background/70 shadow-glass backdrop-blur-xl"
+            ? "max-w-5xl border-border/70 bg-card shadow-glass"
             : "max-w-7xl border-transparent bg-transparent"
         }`}
       >
@@ -147,7 +147,7 @@ const Header = () => {
       </div>
 
       {open && (
-        <div className="mx-auto mt-2 max-w-5xl overflow-hidden rounded-2xl border border-border/70 bg-background/95 shadow-glass backdrop-blur-xl lg:hidden animate-fade-in">
+        <div className="mx-auto mt-2 max-w-5xl overflow-hidden rounded-2xl border border-border/70 bg-background/95 shadow-glass lg:hidden animate-fade-in">
           <nav className="container flex flex-col gap-1 px-4 py-3">
             {navItems.map((item) => (
               <Link

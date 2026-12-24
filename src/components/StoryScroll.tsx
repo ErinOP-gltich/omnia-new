@@ -110,7 +110,7 @@ export function StoryScroll() {
   }, []);
 
   return (
-    <section className="relative bg-background py-24 lg:py-32">
+    <section className="relative bg-background py-16 sm:py-24 lg:py-32">
       <div className="container grid gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:px-8">
         <div className="lg:sticky lg:top-32 lg:h-fit">
           <Eyebrow>How OMNIA protects you</Eyebrow>

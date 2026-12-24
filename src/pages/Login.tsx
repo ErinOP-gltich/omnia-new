@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,11 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/auth";
+import { PLANS, useAuth } from "@/lib/auth";
 import { passwordStrength } from "@/lib/security";
 import { site } from "@/config/site";
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
-import { ShieldField } from "@/components/ShieldField";
+import { ShieldField, useBlockedCounter } from "@/components/ShieldField";
 import { Aurora, GlowCard } from "@/components/Fx";
 
 const feed = [
@@ -35,9 +35,9 @@ const IconInput = ({ icon: Icon, ...props }: React.ComponentProps<typeof Input> 
 const Login = () => {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(params.get("mode") === "signup" ? "signup" : "login");
-  const plan = params.get("plan") ?? "Starter";
+  const plan = PLANS.find((p) => p === params.get("plan")) ?? "Starter"; // never trust the URL
   const [loading, setLoading] = useState(false);
-  const [blocked, setBlocked] = useState(0);
+  const { ref: blockedRef, onBlock } = useBlockedCounter();
   const [line, setLine] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setLine((n) => n + 1), 2200);
@@ -46,8 +46,7 @@ const Login = () => {
   const [show, setShow] = useState(false);
   const [login, setLogin] = useState({ email: "", password: "" });
   const [signup, setSignup] = useState({ name: "", email: "", password: "", confirm: "" });
-  const { signIn, signUp } = useAuth();
-  const navigate = useNavigate();
+  const { user, signIn, signUp } = useAuth();
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/dashboard";
   const strength = passwordStrength(signup.password);
 
@@ -56,7 +55,6 @@ const Login = () => {
     try {
       await fn();
       toast.success(message);
-      navigate(from, { replace: true });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -66,16 +64,19 @@ const Login = () => {
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!signup.name.trim()) return toast.error("Enter your name.");
     if (signup.password.length < 8) return toast.error("Use at least 8 characters for your password.");
     if (signup.password !== signup.confirm) return toast.error("Passwords don't match.");
-    run(() => signUp(signup.name, signup.email, signup.password, plan), `Welcome to ${site.name}, ${signup.name.split(" ")[0]}!`);
+    run(() => signUp(signup.name, signup.email, signup.password, plan), `Welcome to ${site.name}, ${signup.name.trim().split(" ")[0]}!`);
   };
+
+  if (user) return <Navigate to={from} replace />; // just signed in, or already was
 
   const pwToggle = (
     <button
       type="button"
       onClick={() => setShow(!show)}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+      className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
       aria-label={show ? "Hide password" : "Show password"}
     >
       {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -86,7 +87,7 @@ const Login = () => {
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel: interactive hex shield */}
       <div className="relative hidden overflow-hidden border-r border-border/60 bg-background lg:block">
-        <ShieldField onBlock={() => setBlocked((n) => n + 1)} intensity={1.2} />
+        <ShieldField onBlock={onBlock} intensity={1.2} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/70" />
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-12">
           <Link to="/" className="pointer-events-auto flex w-fit items-center gap-2.5">
@@ -103,7 +104,7 @@ const Login = () => {
             <div className="card-surface mt-8 max-w-sm p-4 font-mono text-xs">
               <div className="mb-3 flex items-center justify-between text-muted-foreground">
                 <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> live shield</span>
-                <span>blocked <span className="text-emerald-400">{blocked.toString().padStart(3, "0")}</span></span>
+                <span>blocked <span ref={blockedRef} className="text-emerald-400">000</span></span>
               </div>
               {[0, 1, 2].map((k) => (
                 <p key={`${line}-${k}`} className="animate-fade-in truncate py-0.5" style={{ opacity: 1 - k * 0.3 }}>
